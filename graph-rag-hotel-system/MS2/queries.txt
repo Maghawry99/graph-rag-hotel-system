@@ -1,0 +1,68 @@
+Query 1
+
+MATCH (t:Traveller)-[:FROM_COUNTRY]->(home:Country)
+MATCH (t)-[:STAYED_AT]->(h:Hotel)-[:LOCATED_IN]->(:City)-[:LOCATED_IN]->(dest:Country)
+OPTIONAL MATCH (home)-[v:NEEDS_VISA]->(dest)
+WITH t,
+     dest,
+     home,
+     coalesce(v.requires_visa, "No") AS requires_visa
+WHERE dest = home OR requires_visa = "No"
+RETURN count(DISTINCT t) AS traveller_count;
+______________________________________________________________________________________________________________________________
+
+Query 2
+
+MATCH (t:Traveller {type: "Business"})-[:WROTE]->(r:Review)-[:REVIEWED]->(h:Hotel)
+WITH h, avg(r.score_overall) AS avg_rating
+RETURN
+       h.name AS hotel_name,
+       avg_rating
+ORDER BY avg_rating DESC
+LIMIT 3;
+______________________________________________________________________________________________________________________________
+
+Query 3
+
+MATCH (h:Hotel)
+OPTIONAL MATCH (t:Traveller {type: "Couple"})-[:STAYED_AT]->(h)
+WITH h, count(t) AS couple_count
+RETURN
+       h.name AS hotel_name,
+       couple_count
+ORDER BY hotel_name ASC;
+______________________________________________________________________________________________________________________________
+
+
+Query 4
+
+MATCH (h:Hotel)<-[:REVIEWED]-(r:Review)
+WITH h, avg(r.score_cleanliness) AS avg_clean
+WHERE avg_clean < 8.8
+RETURN 
+       h.name AS hotel_name,
+       avg_clean AS average_cleanliness
+ORDER BY average_cleanliness ASC
+LIMIT 3;
+______________________________________________________________________________________________________________________________
+
+
+Query 5
+
+MATCH (t:Traveller {gender: "Female"})-[:WROTE]->(r:Review)-[:REVIEWED]->(h:Hotel)
+WITH h, AVG(r.score_location) AS avg_loc
+ORDER BY avg_loc DESC
+
+WITH COLLECT({hotel: h, loc: avg_loc}) AS stats
+WITH stats, stats[0].loc AS max_loc
+
+
+UNWIND stats AS s
+WITH s
+WHERE s.loc = max_loc
+RETURN 
+       s.hotel.name AS hotel_name,
+       s.loc AS avg_location_score
+ORDER BY hotel_name ASC;
+
+______________________________________________________________________________________________________________________________
